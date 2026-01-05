@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Radar STAER - Mobile Optimized</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- GERAL --- */
+        body { margin: 0; padding: 0; font-family: 'Roboto', sans-serif; overflow: hidden; background: #eef2f5; }
+        
+        #main-container { 
+            display: flex; 
+            height: 100vh; 
+            width: 100vw;
+            flex-direction: row; 
+        }
+
+        /* --- MAPA --- */
+        #map { 
+            flex: 4; 
+            height: 100%; 
+            position: relative;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1); 
+            z-index: 10;
+        }
+
+        /* Caixa de Filtro */
+        .filtro-box {
+            position: absolute; top: 15px; right: 15px; z-index: 1000;
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 8px 12px; border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .filtro-box select { 
+            font-size: 13px; padding: 4px; border: 1px solid #ccc; border-radius: 4px; outline: none; 
+            font-family: 'Roboto', sans-serif;
+        }
+
+        /* --- SIDEBAR (TABELA) --- */
+        #sidebar {
+            flex: 1;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-width: 420px;
+            max-width: 650px;
+            border-left: 1px solid #e0e0e0;
+        }
+
+        /* Cabeçalho da Sidebar */
+        .info-header { 
+            padding: 15px; 
+            background: #fff; 
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        /* Relógio Simplificado */
+        .clocks-container { 
+            display: flex; justify-content: center; margin-bottom: 10px; 
+            background: #f8f9fa; padding: 10px; border-radius: 6px;
+        }
+        .clock-box { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; }
+        .clock-time { font-size: 24px; font-weight: 700; color: #2c3e50; font-family: 'JetBrains Mono', monospace; margin-bottom: 2px; }
+
+        .app-title { font-size: 16px; font-weight: 700; color: #2c3e50; margin-bottom: 5px; letter-spacing: -0.5px; }
+        .stats-box { 
+            display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top: 8px; 
+            font-weight: 500;
+        }
+        .stats-highlight { color: #007bff; font-weight: 700; }
+
+        /* --- TABELA --- */
+        .table-container { 
+            flex-grow: 1; 
+            overflow-y: auto; 
+            background: #fff; 
+        }
+        .table-container::-webkit-scrollbar { width: 6px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; }
+        .table-container::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: #bbb; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+        thead {
+            background-color: #343a40; 
+            color: #ecf0f1;
+            position: sticky; top: 0; z-index: 5;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        th { 
+            padding: 10px 5px; font-weight: 600; font-size: 11px; 
+            text-transform: uppercase; letter-spacing: 0.5px; text-align: right;
+        }
+        th:nth-child(1), th:nth-child(2) { text-align: left; padding-left: 15px; }
+
+        td { 
+            padding: 8px 5px; border-bottom: 1px solid #f0f0f0; color: #444; 
+            cursor: pointer; white-space: nowrap; text-align: right; 
+            font-variant-numeric: tabular-nums; transition: background 0.1s;
+        }
+        
+        td:nth-child(1) { text-align: left; padding-left: 15px; font-family: 'JetBrains Mono', monospace; color: #0056b3; }
+        td:nth-child(2) { text-align: left; padding-left: 15px; font-weight: 700; color: #2c3e50; }
+
+        tr:nth-child(even) { background-color: #fbfbfb; }
+        tr:hover { background-color: #e3f2fd; } 
+        tr.selected { background-color: #d1e7dd !important; border-left: 4px solid #198754; }
+        
+        .badge-ground { background: #e9ecef; color: #636c72; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .alt-high { color: #198754; font-weight: 500; }
+        .leaflet-div-icon { background: transparent; border: none; }
+
+        /* --- RESPONSIVIDADE (MOBILE) --- */
+        @media (max-width: 768px) {
+            #main-container { flex-direction: column; }
+            
+            #map { 
+                flex: none; 
+                height: 40vh; /* MAPA MAIS PEQUENO (40%) */ 
+                width: 100%; 
+                border-right: none; 
+                border-bottom: 1px solid #ddd; 
+            }
+            
+            #sidebar { 
+                flex: none; 
+                height: 60vh; /* TABELA MAIOR (60%) */
+                width: 100%; 
+                min-width: 0; 
+                border-left: none; 
+            }
+            
+            .info-header { padding: 8px; }
+            /* Esconder relógio no telemóvel para dar mais espaço à lista? Se quiseres, descomenta a linha abaixo: */
+            /* .clocks-container { display: none; } */
+            th, td { padding: 8px 4px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-container">
+        
+        <div id="map">
+            <div class="filtro-box">
+                <select id="filtroModo" onchange="fetchFlightData()">
+                    <option value="todos">Todos os Voos</option>
+                    <option value="ar">Apenas em Voo</option>
+                    <option value="solo">Apenas no Solo</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="sidebar">
+            <div class="info-header">
+                <div class="clocks-container">
+                    <div class="clock-box">
+                        <div id="clock-local" class="clock-time">00:00:00</div>
+                        <div>Hora Local</div>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                    <div class="app-title">RADAR <span style="color:#007bff">STAER</span></div>
+                    <div style="font-size:11px;">
+                         <a href="#" onclick="resetMap()" style="color:#007bff; text-decoration:none; font-weight:600;">↺ Reset View</a>
+                    </div>
+                </div>
+                
+                <div class="stats-box">
+                    <div>Total: <span class="stats-highlight" id="stat-total">0</span></div>
+                    <div>Com GPS: <span class="stats-highlight" id="stat-pos">0</span></div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="tabela-avioes">
+                    <thead>
+                        <tr>
+                            <th>ICAO</th>
+                            <th>Flight</th>
+                            <th>Alt (ft)</th>
+                            <th>Spd (kts)</th>
+                            <th>Trk (°)</th>
+                            <th>Sig (dB)</th>
+                            <th>Age (s)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        var map = L.map('map').setView([39.5, -8.0], 7);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
+
+        var markers = {};
+        var selectedId = null;
+
+        // --- RELÓGIO (APENAS LOCAL) ---
+        function updateClocks() {
+            const now = new Date();
+            document.getElementById('clock-local').innerText = now.toLocaleTimeString('pt-PT', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        }
+        setInterval(updateClocks, 1000);
+        updateClocks();
+
+        function getPlaneIcon(track, onGround, isSelected) {
+            let color = '#007bff'; 
+            if (onGround) color = '#6c757d'; 
+            if (isSelected) color = '#d63384'; 
+
+            const size = isSelected ? 40 : 30;
+            const svgHtml = `<div style="transform: rotate(${track}deg); width: ${size}px; height: ${size}px; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                    <svg viewBox="0 0 24 24" fill="${color}" stroke="#fff" stroke-width="1.5" style="filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.3));">
+                        <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                    </svg></div>`;
+            return L.divIcon({ className: 'leaflet-div-icon', html: svgHtml, iconSize: [size, size], iconAnchor: [size/2, size/2] });
+        }
+
+        function selectPlane(id, lat, lon) {
+            selectedId = id;
+            if (lat && lon) {
+                map.flyTo([lat, lon], 10, {animate: true, duration: 1});
+            }
+            fetchFlightData();
+        }
+
+        function resetMap() {
+            selectedId = null;
+            map.setView([39.5, -8.0], 7);
+            fetchFlightData();
+        }
+
+        async function fetchFlightData() {
+            try {
+                const response = await fetch('/api/data');
+                const flights = await response.json();
+                const filtro = document.getElementById('filtroModo').value;
+
+                const tabelaBody = document.querySelector('#tabela-avioes tbody');
+                tabelaBody.innerHTML = '';
+                
+                let countTotal = 0;
+                let countPos = 0;
+                
+                const novosIds = flights.map(f => f.icao_hex);
+                for (let id in markers) {
+                    if (!novosIds.includes(id)) {
+                        map.removeLayer(markers[id]);
+                        delete markers[id];
+                    }
+                }
+
+                flights.forEach(flight => {
+                    const id = flight.icao_hex;
+                    const lat = flight.lat;
+                    const lon = flight.lon;
+                    const onGround = flight.on_ground;
+                    const track = flight.track || 0;
+                    
+                    const callsign = flight.flight_number ? flight.flight_number.trim() : null;
+
+                    if (filtro === 'ar' && onGround) { if (markers[id]) { map.removeLayer(markers[id]); delete markers[id]; } return; }
+                    if (filtro === 'solo' && !onGround) { if (markers[id]) { map.removeLayer(markers[id]); delete markers[id]; } return; }
+
+                    const now = Date.now() / 1000;
+                    const age = Math.floor(now - flight.timestamp);
+                    const ageDisplay = age < 0 ? 0 : age;
+
+                    countTotal++;
+                    if (lat && lon) countPos++;
+
+                    const isSelected = (id === selectedId);
+
+                    // --- MAPA ---
+                    if (lat && lon) {
+                        const icon = getPlaneIcon(track, onGround, isSelected);
+                        
+                        let linkPlano = '';
+                        if (callsign) {
+                            linkPlano = `<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.2); text-align: center;">
+                                <a href="https://flightaware.com/live/flight/${callsign}" target="_blank" style="color: #61dafb; text-decoration: none; font-weight: bold; font-size: 13px;">
+                                    ✈️ Ver Rota / Plano
+                                </a></div>`;
+                        }
+
+                        const popupText = `
+                            <div style="min-width: 180px; font-family: 'Roboto', sans-serif;">
+                                <div style="background: linear-gradient(135deg, #2c3e50, #4ca1af); color: #fff; padding: 8px; border-radius: 6px 6px 0 0; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                                    <b style="font-size: 16px; letter-spacing: 1px;">${callsign || 'N/A'}</b>
+                                </div>
+                                <div style="padding: 10px; background: #fff; font-size: 13px; line-height: 1.8; color: #333; border-radius: 0 0 6px 6px;">
+                                    <div style="display:flex; justify-content:space-between;"><span>🆔 ICAO:</span> <code style="color:#d63384">${id}</code></div>
+                                    <div style="display:flex; justify-content:space-between;"><span>📈 Alt:</span> <b>${onGround ? 'GND' : flight.altitude + ' ft'}</b></div>
+                                    <div style="display:flex; justify-content:space-between;"><span>🚀 Vel:</span> <b>${flight.speed} kts</b></div>
+                                    <div style="display:flex; justify-content:space-between;"><span>🧭 Rumo:</span> <b>${track}°</b></div>
+                                    <div style="display:flex; justify-content:space-between;"><span>📡 Sinal:</span> <b>${flight.rssi || '-'} dB</b></div>
+                                    ${linkPlano}
+                                </div>
+                            </div>
+                        `;
+
+                        if (markers[id]) {
+                            markers[id].setLatLng([lat, lon]);
+                            markers[id].setIcon(icon);
+                            markers[id].setPopupContent(popupText);
+                        } else {
+                            markers[id] = L.marker([lat, lon], {icon: icon}).addTo(map).bindPopup(popupText);
+                            markers[id].on('click', () => selectPlane(id, lat, lon));
+                        }
+                    }
+
+                    // --- TABELA ---
+                    const row = document.createElement('tr');
+                    if (isSelected) row.classList.add('selected');
+                    if (onGround) row.classList.add('ground-mode');
+                    row.onclick = () => selectPlane(id, lat, lon);
+
+                    let altDisplay = `<span class="alt-high">${flight.altitude}</span>`;
+                    if (onGround) altDisplay = `<span class="badge-ground">GND</span>`;
+
+                    row.innerHTML = `
+                        <td>${id}</td>
+                        <td>${callsign || ''}</td>
+                        <td>${altDisplay}</td>
+                        <td>${flight.speed}</td>
+                        <td>${track}°</td>
+                        <td>${flight.rssi || '-'}</td>
+                        <td><span style="color:${age > 15 ? 'red' : 'inherit'}">${ageDisplay}</span></td>
+                    `;
+                    tabelaBody.appendChild(row);
+                });
+
+                document.getElementById('stat-total').innerText = countTotal;
+                document.getElementById('stat-pos').innerText = countPos;
+
+            } catch (error) { console.error('Erro:', error); }
+        }
+
+        setInterval(fetchFlightData, 1000);
+        fetchFlightData();
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+@startuml
+
+!theme plain
+title Arquitetura do Sistema STAER
+
+package "Fonte de Dados Externa" {
+    [Dump1090 Radar] as Radar
+    interface "HTTP / JSON" as HTTP
+}
+
+package "Backend (Python)" {
+    component [collector.py] as Collector
+    component [app.py (Flask)] as WebServer
+}
+
+database "Base de Dados Local" {
+    [SQLite (voos.db)] as DB
+}
+
+package "Frontend (Cliente)" {
+    component [Browser] as Browser
+    component [Leaflet Map] as Map
+    component [Tabela de Voos] as Table
+}
+
+Radar -down-> HTTP
+HTTP -down-> Collector : "Recolhe dados (JSON)"
+Collector -right-> DB : "INSERT (Histórico)"
+WebServer -left-> DB : "SELECT (Filtrado por tempo)"
+Browser -down-> WebServer : "GET /api/data"
+Browser -down-> Map : "Renderiza Marcadores"
+Browser -down-> Table : "Lista Aeronaves"
+
+note right of DB
+  Armazena latitude, longitude,
+  altitude e identificação
+  de cada leitura.
+end note
+
+@enduml

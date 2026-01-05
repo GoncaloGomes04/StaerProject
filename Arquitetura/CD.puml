@@ -1,0 +1,47 @@
+@startuml
+title Modelo de Domínio - STAER
+
+class LeituraVoo {
+    +Integer id (PK)
+    +Real timestamp
+    +String icao_hex
+    +String flight_number
+    +Real lat
+    +Real lon
+    +Integer altitude
+    +Integer speed
+    +Integer track
+    +Real rssi
+    +Boolean on_ground
+}
+
+class Collector {
+    -String DATA_URL
+    +process_aircraft_data()
+    +insert_flight()
+}
+
+class WebServer {
+    +index()
+    +get_data() : JSON
+    -filter_old_data(seconds)
+}
+
+class FrontendApp {
+    +fetchFlightData()
+    +updateMap()
+    +updateTable()
+    +filterByMode(mode)
+}
+
+' Relações
+Collector ..> LeituraVoo : "Cria e Grava"
+WebServer ..> LeituraVoo : "Lê e Filtra"
+FrontendApp ..> WebServer : "Consome API"
+
+note right of LeituraVoo
+  Esta classe corresponde à tabela
+  'flight_readings' na base de dados.
+end note
+
+@enduml

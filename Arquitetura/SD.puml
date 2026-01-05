@@ -1,0 +1,40 @@
+@startuml
+autonumber
+title Fluxo de Atualização do Mapa (Loop de 2s)
+
+participant "Browser (JS)" as JS
+participant "Servidor Flask" as App
+database "SQLite DB" as DB
+
+loop A cada 2 segundos
+    JS -> App : GET /api/data
+    activate App
+    
+    note right of App
+      Filtra dados mais antigos
+      que 120 segundos
+    end note
+    
+    App -> DB : SELECT MAX(id) GROUP BY icao_hex
+    activate DB
+    DB --> App : Retorna últimas leituras
+    deactivate DB
+    
+    App --> JS : JSON (Lista de Aviões)
+    deactivate App
+    
+    activate JS
+    JS -> JS : Verifica filtro (Ar/Solo)
+    
+    loop Para cada Aviao na lista
+        alt Tem Latitude e Longitude?
+            JS -> JS : Atualiza/Cria Marcador no Mapa
+            JS -> JS : Adiciona à Tabela
+        else Sem GPS (Apenas Mode-S)
+            JS -> JS : Remove do Mapa (se existir)
+            JS -> JS : Adiciona à Tabela (com aviso ⚠)
+        end
+    end
+    deactivate JS
+end
+@enduml

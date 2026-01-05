@@ -1,0 +1,36 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Utilizador Final" as User
+actor "Radar Dump1090" as Radar <<Sistema Externo>>
+actor "Administrador/Dev" as Admin
+
+rectangle "Sistema de Monitorização STAER" {
+    
+    usecase "Enviar Telemetria de Voo" as UC1
+    usecase "Recolher e Processar JSON" as UC2
+    usecase "Armazenar Histórico na BD" as UC3
+    
+    usecase "Visualizar Mapa em Tempo Real" as UC4
+    usecase "Visualizar Tabela de Tráfego" as UC5
+    usecase "Filtrar (Ar vs Solo)" as UC6
+    usecase "Visualizar Detalhes (Popup)" as UC7
+    
+    usecase "Manutenção do Sistema" as UC8
+}
+
+Radar --> UC1
+UC1 ..> UC2 : desencadeia
+UC2 ..> UC3 : inclui
+
+User --> UC4
+User --> UC5
+User --> UC6
+User --> UC7
+
+UC4 ..> UC7 : estende
+UC6 ..> UC4 : afeta
+
+Admin --> UC8
+@enduml
