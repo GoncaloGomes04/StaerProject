@@ -17,7 +17,7 @@ def init_db():
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Criação da tabela baseada no teu JSON e requisitos
+    # Criação da tabela baseada no JSON e requisitos
     cursor.execute('''
                    CREATE TABLE IF NOT EXISTS flight_readings (
                                                                   id INTEGER PRIMARY KEY AUTOINCREMENT,

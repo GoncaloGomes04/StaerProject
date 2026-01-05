@@ -18,7 +18,7 @@ def process_aircraft_data():
         print(f"Erro de conexão ou JSON inválido: {e}")
         return
 
-    # IMPORTANTE: Usamos a hora do TEU computador (time.time()) 
+    # IMPORTANTE: Uso da hora do computador (time.time()) 
     # para garantir que o filtro de 15s do mapa funciona bem sincronizado.
     timestamp = time.time() 
     

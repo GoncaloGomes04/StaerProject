@@ -118,6 +118,6 @@ A interface final (`index.html`) foi desenvolvida com o objetivo de:
 
 ## 7. Conclusão
 
-O projeto **STAER** cumpre todos os requisitos propostos. A transição de um simples mapa para um sistema robusto de monitorização foi conseguida através da implementação de filtros de dados no backend e de uma interface frontend reativa e moderna.
 
-O sistema é capaz de operar de forma contínua, lidando eficazmente com as limitações inerentes aos sinais de rádio ADS-B (atenuação e falta de dados GPS no solo), oferecendo ao utilizador uma imagem fiel e limpa do espaço aéreo.
+
+O sistema é capaz de operar de forma contínua, lidando eficazmente com as limitações inerentes aos sinais de rádio ADS-B (atenuação e falta de dados GPS no solo), oferecendo ao utilizador um sistema de monitorização com filtros e informações próprias.
