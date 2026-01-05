@@ -2,35 +2,34 @@
 left to right direction
 skinparam packageStyle rectangle
 
-actor "Utilizador Final" as User
-actor "Radar Dump1090" as Radar <<Sistema Externo>>
-actor "Administrador/Dev" as Admin
+actor "Operador / Utilizador" as User
+actor "Radar Mode-S" as Radar
+actor "FlightAware (Site)" as ExtService
 
-rectangle "Sistema de Monitorização STAER" {
+rectangle "Sistema STAER" {
     
-    usecase "Enviar Telemetria de Voo" as UC1
-    usecase "Recolher e Processar JSON" as UC2
-    usecase "Armazenar Histórico na BD" as UC3
+    usecase "Recolher Sinais ADS-B" as UC1
+    usecase "Filtrar Ruído e Sinais Fracos" as UC_Filter
+    usecase "Armazenar Dados" as UC2
     
-    usecase "Visualizar Mapa em Tempo Real" as UC4
-    usecase "Visualizar Tabela de Tráfego" as UC5
-    usecase "Filtrar (Ar vs Solo)" as UC6
-    usecase "Visualizar Detalhes (Popup)" as UC7
-    
-    usecase "Manutenção do Sistema" as UC8
+    usecase "Visualizar Dashboard em Tempo Real" as UC3
+    usecase "Alternar Filtro (Ar / Solo / Todos)" as UC4
+    usecase "Ver Detalhes Técnicos (Popup)" as UC5
+    usecase "Aceder ao Plano de Voo" as UC6
+    usecase "Visualizar em Dispositivo Móvel" as UC7
 }
 
 Radar --> UC1
-UC1 ..> UC2 : desencadeia
-UC2 ..> UC3 : inclui
+UC1 ..> UC2 : inclui
+UC2 ..> UC_Filter : backend aplica
 
+User --> UC3
 User --> UC4
 User --> UC5
-User --> UC6
 User --> UC7
 
-UC4 ..> UC7 : estende
-UC6 ..> UC4 : afeta
+UC5 ..> UC6 : contém link
+UC6 --> ExtService : abre browser
 
-Admin --> UC8
+
 @enduml

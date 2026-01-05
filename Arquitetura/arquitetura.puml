@@ -1,40 +1,51 @@
 @startuml
-
 !theme plain
-title Arquitetura do Sistema STAER
+title Arquitetura STAER
 
-package "Fonte de Dados Externa" {
-    [Dump1090 Radar] as Radar
-    interface "HTTP / JSON" as HTTP
+package "Fonte de Sinal" {
+    [Dump1090 / SDR] as Hardware
+    interface "JSON Stream" as Stream
 }
 
-package "Backend (Python)" {
+package "Backend Python" {
     component [collector.py] as Collector
-    component [app.py (Flask)] as WebServer
+    component [app.py (Flask API)] as API
+    note right of API
+        Aplica filtro SQL para
+        remover "avioes fantasma"
+        (Ruido Mode-S)
+    end note
 }
 
-database "Base de Dados Local" {
-    [SQLite (voos.db)] as DB
+database "SQLite" {
+    [voos.db] as DB
 }
 
-package "Frontend (Cliente)" {
-    component [Browser] as Browser
-    component [Leaflet Map] as Map
-    component [Tabela de Voos] as Table
+package "Frontend Responsive Web" {
+    component [Gestor de Layout] as CSS
+    component [Mapa Leaflet] as Map
+    component [Dashboard Tabela] as Table
+    
+    note right of CSS
+        Adapta-se automaticamente:
+        PC: Lado a Lado
+        Mobile: Mapa em Cima
+    end note
 }
 
-Radar -down-> HTTP
-HTTP -down-> Collector : "Recolhe dados (JSON)"
-Collector -right-> DB : "INSERT (Histórico)"
-WebServer -left-> DB : "SELECT (Filtrado por tempo)"
-Browser -down-> WebServer : "GET /api/data"
-Browser -down-> Map : "Renderiza Marcadores"
-Browser -down-> Table : "Lista Aeronaves"
+cloud "Internet" {
+    [FlightAware / FlightRadar] as External
+}
 
-note right of DB
-  Armazena latitude, longitude,
-  altitude e identificação
-  de cada leitura.
-end note
+Hardware -> Stream
+Stream -> Collector : "Recolhe Dados"
+Collector -> DB : "INSERT Historico"
 
-@enduml
+DB -> API : "SELECT (Ultimos 30s)"
+CSS --> Map
+CSS --> Table
+
+Map -> API : "GET /api/data"
+Map ..> External : "Link Plano de Voo"
+
+@endumls
