@@ -1,6 +1,6 @@
 @startuml
 !theme plain
-title Arquitetura STAER
+title Arquitetura
 
 package "Fonte de Sinal" {
     [Dump1090 / SDR] as Hardware
@@ -10,11 +10,7 @@ package "Fonte de Sinal" {
 package "Backend Python" {
     component [collector.py] as Collector
     component [app.py (Flask API)] as API
-    note right of API
-        Aplica filtro SQL para
-        remover "avioes fantasma"
-        (Ruido Mode-S)
-    end note
+    
 }
 
 database "SQLite" {
@@ -25,12 +21,6 @@ package "Frontend Responsive Web" {
     component [Gestor de Layout] as CSS
     component [Mapa Leaflet] as Map
     component [Dashboard Tabela] as Table
-    
-    note right of CSS
-        Adapta-se automaticamente:
-        PC: Lado a Lado
-        Mobile: Mapa em Cima
-    end note
 }
 
 cloud "Internet" {

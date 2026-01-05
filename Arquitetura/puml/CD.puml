@@ -1,0 +1,41 @@
+@startuml
+title Modelo de Classes - STAER Final
+
+class LeituraVoo {
+    +Integer id
+    +Real timestamp
+    +String icao_hex
+    +String flight_number (Callsign)
+    +Real lat
+    +Real lon
+    +Integer altitude
+    +Integer speed
+    +Integer track
+    +Real rssi
+    +Boolean on_ground
+}
+
+class Backend_API {
+    +get_data()
+    -clean_ghost_planes() : SQL
+    note: "Filtra registos onde:\n(flight != NULL) OR\n(alt > 0) OR\n(on_ground = TRUE)"
+}
+
+class Frontend_Dashboard {
+    +updateClocks(LocalTime)
+    +fetchFlightData()
+    +renderMap()
+    +renderTable()
+    +handleResponsiveLayout()
+}
+
+class MarkerPopup {
+    +generateHTML()
+    +createExternalLink(callsign)
+}
+
+Backend_API "1" ..> "*" LeituraVoo : Filtra e Retorna
+Frontend_Dashboard ..> Backend_API : Consome JSON
+Frontend_Dashboard "1" *-- "*" MarkerPopup : Cria
+
+@enduml

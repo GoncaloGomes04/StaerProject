@@ -2,7 +2,7 @@
 autonumber
 title Fluxo de Dados: Atualização e Filtragem
 
-participant "Telemóvel/PC" as Browser
+participant "Utilizador" as Browser
 participant "API Flask" as Server
 database "Base de Dados" as DB
 participant "FlightAware" as External
